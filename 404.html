@@ -39,6 +39,42 @@
   <body>
     <noscript>Ative o JavaScript para usar o app.</noscript>
     <div id="root"></div>
-  <script src="/calistenia/_expo/static/js/web/__expo-metro-runtime-a9fced2b09d3b31167a810c1daf30bc7.js" defer></script><script src="/calistenia/_expo/static/js/web/__common-b4525c6147afc80251b64ba0fa536024.js" defer></script><script src="/calistenia/_expo/static/js/web/entry-ed4cb448e62852ef483dd1aacaef2161.js" defer></script>
+    <script>
+      // Atualização sozinha: o atalho do iPhone segura a versão antiga por um tempo.
+      // Ao abrir e ao voltar para o app, confere se o site publicado mudou; se mudou, abre a versão nova.
+      // Nunca no meio de um treino, para não zerar o descanso.
+      function iniciarAtualizacao() {
+        var versao = function (texto) {
+          var m = texto.match(/([^"'\s]*)_expo\/static\/js\/web\/entry-[\w-]+\.js/);
+          return m && { base: m[1], entry: m[0] };
+        };
+        var src = Array.prototype.map.call(document.scripts, function (s) { return s.getAttribute('src') || ''; }).join(' ');
+        var esta = versao(src);
+        if (!esta || !window.fetch) return; // em desenvolvimento não há versão publicada
+        var conferindo = false;
+        function conferir() {
+          if (conferindo || document.hidden || /\/treino/.test(location.pathname)) return;
+          conferindo = true;
+          fetch(esta.base, { cache: 'reload' })
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .then(function (html) {
+              var nova = versao(html);
+              if (!nova || nova.entry === esta.entry) return;
+              // Uma tentativa por versão, para não ficar recarregando se o servidor ainda não virou.
+              if (sessionStorage.getItem('versao-tentada') === nova.entry) return;
+              sessionStorage.setItem('versao-tentada', nova.entry);
+              location.replace(esta.base + '?v=' + Date.now());
+            })
+            .catch(function () {})
+            .then(function () { conferindo = false; });
+        }
+        conferir();
+        document.addEventListener('visibilitychange', conferir);
+      }
+      // Os scripts do app entram depois deste: espera a página carregar para enxergá-los.
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarAtualizacao);
+      else iniciarAtualizacao();
+    </script>
+  <script src="/calistenia/_expo/static/js/web/__expo-metro-runtime-a9fced2b09d3b31167a810c1daf30bc7.js" defer></script><script src="/calistenia/_expo/static/js/web/__common-28ebd16284d589f02634df24c932b049.js" defer></script><script src="/calistenia/_expo/static/js/web/entry-ed4cb448e62852ef483dd1aacaef2161.js" defer></script>
 </body>
 </html>
